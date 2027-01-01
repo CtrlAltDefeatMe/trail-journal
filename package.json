@@ -1,0 +1,14 @@
+{
+  "name": "trail-journal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Map, record and document hikes. Offline-capable web app.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/unit.test.mjs",
+    "e2e": "node tests/e2e.mjs",
+    "build": "node tools/build-single.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

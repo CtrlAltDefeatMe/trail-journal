@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trail Journal</title>
+<meta name="description" content="Map, record and document your hikes.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://basemap.nationalmap.gov https://a.tile.opentopomap.org https://tile.openstreetmap.org; connect-src 'self' data: blob: https://basemap.nationalmap.gov https://a.tile.opentopomap.org https://tile.openstreetmap.org https://s3.amazonaws.com https://brouter.de https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#4a3020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trail Journal">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="map" aria-label="Map"></div>
+<form id="search" role="search"><input id="q" type="search" placeholder="Find a place or lat, lng" aria-label="Find a place or coordinates" autocomplete="off"><button type="submit" aria-label="Search"></button></form>
+<div id="results" hidden></div>
+<div id="tools"></div>
+<aside id="panel" data-size="half"><button id="grip" type="button" aria-label="Resize panel"></button><div id="content"></div></aside>
+<div id="bar" hidden></div>
+<div id="hud" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<input id="photoInput" type="file" accept="image/*" multiple hidden>
+<input id="fileInput" type="file" hidden>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
