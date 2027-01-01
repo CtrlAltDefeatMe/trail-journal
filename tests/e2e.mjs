@@ -21,6 +21,7 @@ async function context(b, o = {}) {
       const [a, z] = u.searchParams.get('lonlats').split('|').map(s => s.split(',').map(Number)), n = 24;
       return r.fulfill({ json: { features: [{ geometry: { coordinates: Array.from({ length: n + 1 }, (_, i) => [a[0] + (z[0] - a[0]) * i / n + .0006 * Math.sin(i * 1.1), a[1] + (z[1] - a[1]) * i / n + .0004 * Math.sin(i * .8), 1]) } }] }, headers: cors });
     }
+    if (u.hostname.startsWith('nominatim')) { const [w, n, e, t] = (u.searchParams.get('viewbox') || '0,1,1,0').split(',').map(Number); net.search = w < e && t < n; if (!net.search) return r.fulfill({ status: 400, json: { error: { code: 400 } }, headers: cors }); }
     if (u.hostname.startsWith('nominatim')) return r.fulfill({ json: [{ display_name: '<b>Sedona</b>, Arizona', lat: '34.87', lon: '-111.76', boundingbox: ['34.82', '34.91', '-111.84', '-111.72'] }], headers: cors });
     if (/nationalmap|opentopomap|openstreetmap/.test(u.hostname)) { net.tiles++; return r.fulfill({ body: ground, contentType: 'image/png', headers: cors }); }
     return r.abort();
@@ -110,6 +111,8 @@ try {
     await q.getByRole('tab', { name: 'Journal' }).click(); await q.getByText('No journal entry.').waitFor(); assert.equal((await hikesIn(q)).length, 0);
     await btn(q, 'Save to my journal').click(); await wait(500); assert.equal((await hikesIn(q)).length, 1);
     await q.goto(URL0 + '#hike=junk'); await q.getByText('incomplete or damaged', { exact: false }).waitFor(); await btn(q, 'All hikes').click(); await q.locator('.hike').waitFor(); await shot(q, '11-phone-library');
+    for (const at of ['34.87, -111.76', '-16.8, 179.99']) { await q.fill('#q', at); await q.press('#q', 'Enter'); await wait(500); await q.fill('#q', 'Sedona'); await q.press('#q', 'Enter'); await q.locator('#results button').waitFor(); assert.ok(net.search, 'valid search area when zoomed in'); }
+    await q.locator('#results button').click(); await wait(500); await q.fill('#q', '34.80, -111.76'); await q.press('#q', 'Enter'); await wait(500);
     await btn(q, 'Plan a route').click(); await btn(q, 'Done').waitFor(); await q.touchscreen.tap(120, 300); await wait(300); await q.touchscreen.tap(250, 420); await wait(900); await shot(q, '12-phone-draw'); assert.equal(await q.locator('.vx').count(), 2); await btn(q, 'Done').click(); await wait(700); await shot(q, '13-phone-overview');
     assert.ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await btn(q, 'Start recording').click(); await wait(900); await shot(q, '14-phone-record'); await c.close();
   }), step('backup restores into a clean browser, photos included', async () => {

@@ -373,11 +373,15 @@ $('#search').addEventListener('submit', async e => {
   e.preventDefault(); const q = $('#q').value.trim(), box = $('#results'); if (!q) return; $('#q').blur();
   const m = q.match(/^(-?\d+(?:\.\d+)?)[°\s,]+(-?\d+(?:\.\d+)?)°?$/); if (m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180) { box.hidden = true; return tm.map.setView([+m[1], +m[2]], 15); }
   box.hidden = false; box.replaceChildren(h('p', 'Searching…'));
-  const v = tm.map.getBounds(), view = [v.getWest(), v.getNorth(), v.getEast(), v.getSouth()].map(x => x.toFixed(1)).join(','); // prefers results near the map view
-  try {
-    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&viewbox=' + view + '&q=' + encodeURIComponent(q), { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw 0; const a = await r.json();
-    box.replaceChildren(...(a.length ? a.map(p => h('button', { type: 'button', onclick: () => { box.hidden = true; const b = p.boundingbox?.map(Number); b ? tm.map.fitBounds([[b[0], b[2]], [b[1], b[3]]], { maxZoom: 15 }) : tm.map.setView([+p.lat, +p.lon], 15); } }, p.display_name)) : [h('p', 'Nothing found. Try the town or the park name.')]));
-  } catch { box.replaceChildren(h('p', 'Search is not reachable. Check your connection, or enter coordinates.')); }
+  // Prefer results near the map view. The area is never smaller than about 60 miles across: the service rejects an empty box.
+  const v = tm.map.getBounds(), c = v.getCenter().wrap(), dy = Math.max(.5, (v.getNorth() - v.getSouth()) / 2), dx = Math.max(.5, (v.getEast() - v.getWest()) / 2);
+  const view = [Math.max(-180, c.lng - dx), Math.min(90, c.lat + dy), Math.min(180, c.lng + dx), Math.max(-90, c.lat - dy)].map(x => x.toFixed(1)).join(',');
+  const ask = extra => fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=' + encodeURIComponent(q) + extra, { signal: AbortSignal.timeout(15000) });
+  let r;
+  try { r = await ask('&viewbox=' + view); if (r.status === 400) r = await ask(''); } catch { return box.replaceChildren(h('p', 'Search is not reachable. Check your connection, or enter coordinates.')); }
+  if (!r.ok) return box.replaceChildren(h('p', `The search service refused the request (code ${r.status}). Wait a minute and try again, or enter coordinates.`));
+  const a = await r.json();
+  box.replaceChildren(...(a.length ? a.map(p => h('button', { type: 'button', onclick: () => { box.hidden = true; const b = p.boundingbox?.map(Number); b ? tm.map.fitBounds([[b[0], b[2]], [b[1], b[3]]], { maxZoom: 15 }) : tm.map.setView([+p.lat, +p.lon], 15); } }, p.display_name)) : [h('p', 'Nothing found. Try the town or the park name.')]));
 });
 $('#tools').append(
   btn('', 'layers', null, () => dialog('Map', close => Object.entries(LAYERS).filter(([, l]) => !l.web || location.protocol.startsWith('http')).map(([id, l]) => h('button.btn.wide' + (id === tm.layerId ? '.on' : ''), { type: 'button', onclick: () => { prefs.layer = id; kv.set('prefs', prefs); tm.errs = 0; tm.setLayer(id); autoLayer(); close(); } }, h('span', h('b', l.name), h('br'), h('small', l.note))))), { 'aria-label': 'Choose map' }),
@@ -399,6 +403,7 @@ addEventListener('hashchange', () => { if (R.state === 'off' && !S.mode) openSha
   try { const v = JSON.parse(localStorage.view); if (v.every(Number.isFinite)) tm.map.setView([v[0], v[1]], v[2], { animate: false }); } catch { /* first run: Arizona */ }
   try { Object.assign(prefs, await kv.get('prefs')); S.packs = await kv.get('packs') || {}; S.list = await hikes.all(); } catch (e) { console.error(e); toast('This browser is blocking storage, so hikes will not be saved. Private windows often do this.'); }
   fmt = makeFmt(prefs.units); S.list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.created - a.created); tm.setLayer(LAYERS[prefs.layer] ? prefs.layer : 'usgs'); size('half');
+  if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (R.state === 'off') toast('A new version is ready.', { label: 'Reload', fn: () => location.reload() }); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(() => { S.sw = true; }, e => console.warn(e));
   if (await openShared()) return; renderPanel(true);
   const id = await kv.get('live').catch(() => null), k = id && S.list.find(x => x.id === id); if (k?.track) resumeLive(k);

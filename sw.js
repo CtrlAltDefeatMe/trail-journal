@@ -1,6 +1,6 @@
 // Offline support. The app itself is cached on install; map and elevation tiles are kept as you view them.
 // Change VERSION on every release so installed copies update.
-const VERSION = 'app-1', TILES = 'tiles-1', OFFLINE = 'offline-1', MAX_TILES = 4000;
+const VERSION = 'app-2', TILES = 'tiles-1', OFFLINE = 'offline-1', MAX_TILES = 4000;
 const SHELL = ['./', 'app.css', 'manifest.webmanifest', 'fonts/national-park.woff2', 'icons/icon-192.png', 'icons/icon-180.png', 'icons/icon-512.png', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/leaflet-src.esm.js',
   ...['main', 'ui', 'icons', 'geo', 'exif', 'gpx', 'store', 'model', 'elevation', 'router', 'map', 'profile', 'record', 'report'].map(n => `js/${n}.js`)];
 const isTile = u => ['basemap.nationalmap.gov', 'a.tile.opentopomap.org', 'tile.openstreetmap.org'].includes(u.hostname) || u.pathname.startsWith('/elevation-tiles-prod/');
